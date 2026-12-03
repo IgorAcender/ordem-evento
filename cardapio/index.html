@@ -146,10 +146,13 @@ button.primary{flex:1;background:var(--accent);border-color:var(--accent);color:
 
   <section class="card">
     <h2>Fundo</h2>
-    <div class="seg" role="radiogroup" aria-label="Fundo">
+    <div class="seg3" role="radiogroup" aria-label="Fundo">
       <button type="button" class="opt" data-fundo="creme" role="radio"><span class="sw" style="background:#f3e9d8" aria-hidden="true"></span><b>Creme</b><small>Como o modelo</small></button>
-      <button type="button" class="opt" data-fundo="branco" role="radio"><span class="sw" style="background:#fff" aria-hidden="true"></span><b>Branco</b><small>Melhor em impressora comum</small></button>
+      <button type="button" class="opt" data-fundo="branco" role="radio"><span class="sw" style="background:#fff" aria-hidden="true"></span><b>Branco</b><small>Impressora comum</small></button>
+      <button type="button" class="opt" data-fundo="imagem" role="radio"><span class="sw" style="background:linear-gradient(135deg,#d9b56a,#3a2a12)" aria-hidden="true"></span><b>Minha imagem</b><small>Só os textos por cima</small></button>
     </div>
+    <label class="filebtn" id="fundoLbl" hidden>Escolher imagem de fundo<input type="file" id="fundoFile" accept="image/*"></label>
+    <p class="hint" id="fundoMsg" hidden></p>
   </section>
 
   <section class="card">
@@ -619,7 +622,7 @@ const noBanco=t=>banco.find(b=>norm(b.t)===norm(t)), noCard=t=>items.some(x=>nor
 
 /* ---------- desenho (unidades em mm, página 150 x 210) ---------- */
 const PW=150,PH=210;
-let fundo=ls(KEY+"-fundo","creme"), formato=ls(KEY+"-formato","1"), frase=ls(KEY+"-frase",null);
+let fotoFundo=null;let fundo=ls(KEY+"-fundo","creme"), formato=ls(KEY+"-formato","1"), frase=ls(KEY+"-frase",null);
 const FRASE_PADRAO="Tornando seu momento ainda mais especial";if(frase===null)frase=FRASE_PADRAO;
 const INK="#2a2118", DESC="#3d3328";
 function gold(c,x0,y0,x1,y1){const g=c.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,"#7d5416");g.addColorStop(.35,"#c7953c");g.addColorStop(.55,"#ecc978");g.addColorStop(.75,"#b5832d");g.addColorStop(1,"#6f4a12");return g}
@@ -690,16 +693,18 @@ function icone(c,tipo,cx,base,esc){c.save();c.translate(cx,base);c.scale(esc,esc
 
 function desenha(cv){
   const c=cv.getContext("2d"),s=cv.width/PW;c.setTransform(s,0,0,s,0,0);c.textBaseline="alphabetic";
-  if(fundo==="branco"){c.fillStyle="#fff";c.fillRect(0,0,PW,PH)}else{let g=c.createLinearGradient(0,0,PW,PH);g.addColorStop(0,"#faf5ec");g.addColorStop(.5,"#f4ebdc");g.addColorStop(1,"#eee2ce");c.fillStyle=g;c.fillRect(0,0,PW,PH);
+  const img=fundo==="imagem";
+  if(img){c.fillStyle="#fff";c.fillRect(0,0,PW,PH);if(fotoFundo){const iw=fotoFundo.width,ih=fotoFundo.height,k=Math.max(PW/iw,PH/ih),w=iw*k,hh=ih*k;c.drawImage(fotoFundo,(PW-w)/2,(PH-hh)/2,w,hh)}}
+  else if(fundo==="branco"){c.fillStyle="#fff";c.fillRect(0,0,PW,PH)}else{let g=c.createLinearGradient(0,0,PW,PH);g.addColorStop(0,"#faf5ec");g.addColorStop(.5,"#f4ebdc");g.addColorStop(1,"#eee2ce");c.fillStyle=g;c.fillRect(0,0,PW,PH);
     g=c.createRadialGradient(PW/2,PH*.42,10,PW/2,PH*.42,PH*.7);g.addColorStop(0,"rgba(255,255,255,.5)");g.addColorStop(1,"rgba(255,255,255,0)");c.fillStyle=g;c.fillRect(0,0,PW,PH)}
-  c.strokeStyle=gold(c,0,0,PW,PH);c.lineWidth=.35;c.strokeRect(7,7,PW-14,PH-14);c.lineWidth=.15;c.strokeRect(8.4,8.4,PW-16.8,PH-16.8);
+  if(!img){c.strokeStyle=gold(c,0,0,PW,PH);c.lineWidth=.35;c.strokeRect(7,7,PW-14,PH-14);c.lineWidth=.15;c.strokeRect(8.4,8.4,PW-16.8,PH-16.8);
   // folhas nos cantos
   ramo(c,PW-3,-5,Math.PI*.575,72,1);ramo(c,PW+2,12,Math.PI*.78,40,.85);
-  ramo(c,3,PH+5,-Math.PI*.425,72,1);ramo(c,-2,PH-6,-Math.PI*.22,40,.85);
+  ramo(c,3,PH+5,-Math.PI*.425,72,1);ramo(c,-2,PH-6,-Math.PI*.22,40,.85)}
   // título
   c.fillStyle=INK;c.font="500 6.2px Cinzel, Georgia, serif";spaced(c,"MENU DE",PW/2,25,3.4);
   c.font="700 25px Cinzel, Georgia, serif";c.fillStyle=gold(c,30,26,120,46);spaced(c,"DRINKS",PW/2,46,1.2);
-  divisor(c,52.5,96);
+  if(!img)divisor(c,52.5,96);
   // drinks
   const its=items.filter(x=>(x.t||"").trim()||(x.d||"").trim()).slice(0,MAX),n=its.length,rows=Math.ceil(n/2);
   const TOP=60,BOT=168,MXc=15,GX=4,cw=(PW-2*MXc-GX)/2;
@@ -715,7 +720,7 @@ function desenha(cv){
     c.textAlign="left";if(tt){c.font=`700 ${ts}px Cinzel, Georgia, serif`;c.fillStyle=INK;c.fillText(tt,tx,cy+ts*.75);cy+=ts*.75+2}
     c.font=`400 ${ds}px "Libre Baskerville", Georgia, serif`;c.fillStyle=DESC;lines.forEach((l,k)=>c.fillText(l,tx,cy+ds*.75+k*lh))});
   // rodapé
-  divisor(c,176,92);
+  if(!img)divisor(c,176,92);
   c.font="500 5.4px Cinzel, Georgia, serif";c.fillStyle=gold(c,40,180,110,190);spaced(c,"AUGE DRINKS",PW/2,186,2.6);
   const F=(frase||"").trim().toUpperCase();if(F){let fz=2.5,sp=.7;c.font=`500 ${fz}px Cinzel, Georgia, serif`;while(spacedW(c,F,sp)>110&&fz>1.6){fz-=.05;sp=Math.max(.3,sp-.02);c.font=`500 ${fz}px Cinzel, Georgia, serif`}c.fillStyle=INK;spaced(c,F,PW/2,192,sp)}
 }
@@ -768,7 +773,8 @@ $("limpar").onclick=()=>{$("lConfirm").hidden=false};$("lNo").onclick=()=>{$("lC
 $("lYes").onclick=()=>{items=[];save();renderItems();agendar();$("lConfirm").hidden=true;toast("Cardápio limpo")};
 $("frase").value=frase;$("frase").oninput=()=>{frase=$("frase").value;lsSet(KEY+"-frase",frase);agendar()};
 $("frasePadrao").onclick=()=>{frase=FRASE_PADRAO;$("frase").value=frase;lsSet(KEY+"-frase",frase);agendar()};
-function renderOpts(){document.querySelectorAll(".opt[data-fundo]").forEach(b=>b.setAttribute("aria-checked",b.dataset.fundo===fundo?"true":"false"));document.querySelectorAll(".opt[data-f]").forEach(b=>b.setAttribute("aria-checked",b.dataset.f===formato?"true":"false"))}
+function msgFundo(){const l=$("fundoLbl"),m=$("fundoMsg");if(!l)return;l.hidden=fundo!=="imagem";if(fundo==="imagem"){m.hidden=false;m.textContent=fotoFundo?"Imagem carregada. Ficam só os textos e os copos por cima dela.":"Nenhuma imagem escolhida ainda (fundo branco por enquanto). Ficam só os textos e os copos por cima."}else m.hidden=true}
+function renderOpts(){msgFundo();document.querySelectorAll(".opt[data-fundo]").forEach(b=>b.setAttribute("aria-checked",b.dataset.fundo===fundo?"true":"false"));document.querySelectorAll(".opt[data-f]").forEach(b=>b.setAttribute("aria-checked",b.dataset.f===formato?"true":"false"))}
 document.querySelectorAll(".opt[data-fundo]").forEach(b=>b.onclick=()=>{fundo=b.dataset.fundo;lsSet(KEY+"-fundo",fundo);renderOpts();agendar()});
 document.querySelectorAll(".opt[data-f]").forEach(b=>b.onclick=()=>{formato=b.dataset.f;lsSet(KEY+"-formato",formato);renderOpts()});
 renderOpts();renderItems();desenha($("preview"));
@@ -781,8 +787,8 @@ const LOGO_SRC="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAggAAAIICAYAAAAL/B
 const logoImg=new Image();let logoOk=false;logoImg.onload=()=>{logoOk=true;desenhaCapas()};logoImg.src=LOGO_SRC;
 let capaModo=ls(KEY+"-capa","desenhada"),fotoCapa=null;
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("cardapio-capa",1);r.onupgradeneeded=()=>r.result.createObjectStore("f");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
-async function idbGet(){try{const d=await idb();return await new Promise(r=>{const q=d.transaction("f").objectStore("f").get("capa");q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)})}catch(e){return null}}
-async function idbSet(b){try{const d=await idb();d.transaction("f","readwrite").objectStore("f").put(b,"capa")}catch(e){}}
+async function idbGet(k="capa"){try{const d=await idb();return await new Promise(r=>{const q=d.transaction("f").objectStore("f").get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)})}catch(e){return null}}
+async function idbSet(b,k="capa"){try{const d=await idb();d.transaction("f","readwrite").objectStore("f").put(b,k)}catch(e){}}
 function blobToImg(b){return new Promise(r=>{const u=URL.createObjectURL(b),i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u})}
 function arco(c,cx,cy,r,a0,a1,w,g){c.save();c.strokeStyle=g;c.lineWidth=w;c.lineCap="round";c.beginPath();c.arc(cx,cy,r,a0,a1);c.stroke();c.restore()}
 function desenhaCapa(cv){
@@ -818,6 +824,8 @@ document.querySelectorAll(".opt[data-capa]").forEach(b=>b.onclick=()=>{capaModo=
 $("capaFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;const im=await blobToImg(f);if(!im){toast("Não consegui abrir essa imagem");return}fotoCapa=im;await idbSet(f);renderCapaOpts();toast("Capa carregada")};
 idbGet().then(async b=>{if(b){fotoCapa=await blobToImg(b);if(capaModo==="foto")renderCapaOpts()}});
 renderCapaOpts();
+$("fundoFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;const im=await blobToImg(f);if(!im){toast("Não consegui abrir essa imagem");return}fotoFundo=im;await idbSet(f,"fundo");msgFundo();desenha($("preview"));toast("Fundo carregado")};
+idbGet("fundo").then(async b=>{if(b){fotoFundo=await blobToImg(b);msgFundo();desenha($("preview"))}});
 
 /* ---------- PDF ---------- */
 $("btnPdf").onclick=async()=>{
