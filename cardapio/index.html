@@ -109,7 +109,7 @@ button.primary{flex:1;background:var(--accent);border-color:var(--accent);color:
   <div>
     <div class="eyebrow">Cardápio do bar</div>
     <h1>Página da pasta</h1>
-    <p class="lead">A página de drinks da pasta de cardápio, no tamanho 15x21 cm. Escolha os drinks e o copo de cada um.</p>
+    <p class="lead">Página de drinks de 15,5 x 21,5 cm, centralizada numa folha A4 com marcas de corte. Escolha os drinks e o copo de cada um.</p>
   </div>
 
   <section class="card">
@@ -142,14 +142,6 @@ button.primary{flex:1;background:var(--accent);border-color:var(--accent);color:
     <p class="hint" id="fundoMsg" hidden></p>
   </section>
 
-  <section class="card">
-    <h2>Formato do PDF</h2>
-    <div class="seg3" role="radiogroup" aria-label="Formato do PDF">
-      <button type="button" class="opt" data-f="1" role="radio"><b>15 x 21 cm</b><small>Para gráfica</small></button>
-      <button type="button" class="opt" data-f="3" role="radio"><b>1 por A4</b><small>15,5 x 21,5 cm, com marcas de corte</small></button>
-      <button type="button" class="opt" data-f="2" role="radio"><b>2 por A4</b><small>Lado a lado, corte ao meio</small></button>
-    </div>
-  </section>
 </div>
 
 <div class="bar"><div class="in"><button class="primary" id="btnPdf" type="button">Gerar PDF</button></div></div>
@@ -735,9 +727,8 @@ $("lYes").onclick=()=>{items=[];save();renderItems();agendar();$("lConfirm").hid
 $("frase").value=frase;$("frase").oninput=()=>{frase=$("frase").value;lsSet(KEY+"-frase",frase);agendar()};
 $("frasePadrao").onclick=()=>{frase=FRASE_PADRAO;$("frase").value=frase;lsSet(KEY+"-frase",frase);agendar()};
 function msgFundo(){const l=$("fundoLbl"),m=$("fundoMsg");if(!l)return;l.hidden=fundo!=="imagem";if(fundo==="imagem"){m.hidden=false;m.textContent=fotoFundo?"Imagem carregada. Ficam só os textos e os copos por cima dela.":"Nenhuma imagem escolhida ainda (fundo branco por enquanto). Ficam só os textos e os copos por cima."}else m.hidden=true}
-function renderOpts(){msgFundo();document.querySelectorAll(".opt[data-fundo]").forEach(b=>b.setAttribute("aria-checked",b.dataset.fundo===fundo?"true":"false"));document.querySelectorAll(".opt[data-f]").forEach(b=>b.setAttribute("aria-checked",b.dataset.f===formato?"true":"false"))}
+function renderOpts(){msgFundo();document.querySelectorAll(".opt[data-fundo]").forEach(b=>b.setAttribute("aria-checked",b.dataset.fundo===fundo?"true":"false"))}
 document.querySelectorAll(".opt[data-fundo]").forEach(b=>b.onclick=()=>{fundo=b.dataset.fundo;lsSet(KEY+"-fundo",fundo);renderOpts();agendar()});
-document.querySelectorAll(".opt[data-f]").forEach(b=>b.onclick=()=>{formato=b.dataset.f;lsSet(KEY+"-formato",formato);renderOpts()});
 renderOpts();renderItems();desenha($("preview"));
 let fontsOk=null;const prontas=()=>{if(!fontsOk)fontsOk=Promise.race([Promise.all(["500 20px Cinzel","700 20px Cinzel",'400 20px "Libre Baskerville"'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,2500))]).catch(()=>{});return fontsOk};
 prontas().then(()=>{desenha($("preview"));renderItems()});
@@ -758,14 +749,11 @@ $("btnPdf").onclick=async()=>{
   await prontas();
   const cv=document.createElement("canvas");cv.width=1772;cv.height=2480;desenha(cv);  // 300 dpi
   const img=cv.toDataURL("image/jpeg",.92),{jsPDF}=window.jspdf;let doc,nome;
-  if(formato==="2"){doc=new jsPDF({unit:"mm",format:"a4",orientation:"landscape",compress:true});const w=148.5,h=210;
-    doc.addImage(img,"JPEG",0,0,w,h,"c");doc.addImage(img,"JPEG",w,0,w,h,"c");doc.setDrawColor(170,170,170);doc.setLineWidth(.2);doc.setLineDashPattern([1.5,1.5],0);doc.line(w,0,w,4);doc.line(w,h-4,w,h);nome="cardapio-bar-2-por-folha.pdf"}
-  else if(formato==="3"){const W=155,H=215;   // página de 15,5 x 21,5 cm
+  {const W=155,H=215;   // página de 15,5 x 21,5 cm
     const c2=document.createElement("canvas");c2.width=Math.round(W/10*118.11);c2.height=Math.round(H/10*118.11);
     const k=Math.max(c2.width/cv.width,c2.height/cv.height),dw=cv.width*k,dh=cv.height*k;c2.getContext("2d").drawImage(cv,(c2.width-dw)/2,(c2.height-dh)/2,dw,dh);
     doc=new jsPDF({unit:"mm",format:"a4",orientation:"portrait",compress:true});const x=(210-W)/2,y=(297-H)/2;
     doc.addImage(c2.toDataURL("image/jpeg",.92),"JPEG",x,y,W,H);doc.setDrawColor(120,120,120);doc.setLineWidth(.2);[[x,y,-1,-1],[x+W,y,1,-1],[x,y+H,-1,1],[x+W,y+H,1,1]].forEach(([cx,cy,sx,sy])=>{doc.line(cx+sx*2,cy,cx+sx*7,cy);doc.line(cx,cy+sy*2,cx,cy+sy*7)});nome="cardapio-bar-1-por-A4.pdf"}
-  else{doc=new jsPDF({unit:"mm",format:[PW,PH],orientation:"portrait",compress:true});doc.addImage(img,"JPEG",0,0,PW,PH);nome="cardapio-bar-15x21.pdf"}
   const blob=doc.output("blob");
   if(window.claude&&window.claude.use){let dl=null;try{dl=await window.claude.use("downloads")}catch(e){}if(dl){try{await dl.save({filename:nome,data:blob});toast("PDF salvo")}catch(e){if(!(e&&e.code==="declined"))toast("Não foi possível salvar o PDF aqui")}return}}
   const file=new File([blob],nome,{type:"application/pdf"});
